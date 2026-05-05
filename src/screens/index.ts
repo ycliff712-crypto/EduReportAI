@@ -1,0 +1,10 @@
+export { default as AuthScreen } from './AuthScreen';
+export { default as DashboardScreen } from './DashboardScreen';
+export { default as StudentsScreen } from './StudentsScreen';
+export { default as SubjectsScreen } from './SubjectsScreen';
+export { default as ExamsScreen } from './ExamsScreen';
+export { default as ResultsScreen } from './ResultsScreen';
+export { default as AIReportsScreen } from './AIReportsScreen';
+export { default as AnalyticsScreen } from './AnalyticsScreen';
+export { default as SettingsScreen } from './SettingsScreen';
+export { default as MoreScreen } from './MoreScreen';

@@ -1,0 +1,227 @@
+import { Student, Subject, Exam, Result, AIReport, DashboardStats } from '../types';
+
+export const dashboardStats: DashboardStats = {
+  totalStudents: 1247,
+  totalSubjects: 18,
+  totalExams: 42,
+  averageScore: 78.5,
+  attendanceRate: 94.2,
+  passRate: 91.8,
+};
+
+export const students: Student[] = [
+  {
+    id: '1',
+    name: 'Adebayo Johnson',
+    grade: 'SS 3',
+    section: 'A',
+    rollNumber: 'STU-001',
+    email: 'adebayo@school.edu',
+    parentName: 'Mr. Johnson',
+    attendance: 96,
+    averageScore: 88,
+    status: 'active',
+  },
+  {
+    id: '2',
+    name: 'Chioma Okafor',
+    grade: 'SS 3',
+    section: 'B',
+    rollNumber: 'STU-002',
+    email: 'chioma@school.edu',
+    parentName: 'Mrs. Okafor',
+    attendance: 92,
+    averageScore: 94,
+    status: 'active',
+  },
+  {
+    id: '3',
+    name: 'Ibrahim Musa',
+    grade: 'SS 2',
+    section: 'A',
+    rollNumber: 'STU-003',
+    email: 'ibrahim@school.edu',
+    parentName: 'Mr. Musa',
+    attendance: 88,
+    averageScore: 72,
+    status: 'active',
+  },
+  {
+    id: '4',
+    name: 'Fatima Abdullahi',
+    grade: 'SS 2',
+    section: 'B',
+    rollNumber: 'STU-004',
+    email: 'fatima@school.edu',
+    parentName: 'Mr. Abdullahi',
+    attendance: 95,
+    averageScore: 86,
+    status: 'active',
+  },
+  {
+    id: '5',
+    name: 'Emmanuel Obi',
+    grade: 'SS 1',
+    section: 'A',
+    rollNumber: 'STU-005',
+    email: 'emmanuel@school.edu',
+    parentName: 'Dr. Obi',
+    attendance: 91,
+    averageScore: 79,
+    status: 'active',
+  },
+  {
+    id: '6',
+    name: 'Blessing Eze',
+    grade: 'SS 1',
+    section: 'B',
+    rollNumber: 'STU-006',
+    email: 'blessing@school.edu',
+    parentName: 'Mrs. Eze',
+    attendance: 97,
+    averageScore: 91,
+    status: 'active',
+  },
+  {
+    id: '7',
+    name: 'Yusuf Ahmed',
+    grade: 'JS 3',
+    section: 'A',
+    rollNumber: 'STU-007',
+    email: 'yusuf@school.edu',
+    parentName: 'Mr. Ahmed',
+    attendance: 84,
+    averageScore: 68,
+    status: 'active',
+  },
+  {
+    id: '8',
+    name: 'Grace Nwosu',
+    grade: 'JS 3',
+    section: 'B',
+    rollNumber: 'STU-008',
+    email: 'grace@school.edu',
+    parentName: 'Mr. Nwosu',
+    attendance: 93,
+    averageScore: 82,
+    status: 'active',
+  },
+];
+
+export const subjects: Subject[] = [
+  { id: '1', name: 'Mathematics', code: 'MTH-101', teacher: 'Mr. Adeyemi', grade: 'SS 3', studentsCount: 45, icon: 'calculator', color: '#3B82F6' },
+  { id: '2', name: 'English Language', code: 'ENG-101', teacher: 'Mrs. Williams', grade: 'SS 3', studentsCount: 45, icon: 'book-open-variant', color: '#10B981' },
+  { id: '3', name: 'Physics', code: 'PHY-101', teacher: 'Dr. Okoro', grade: 'SS 3', studentsCount: 38, icon: 'atom', color: '#8B5CF6' },
+  { id: '4', name: 'Chemistry', code: 'CHM-101', teacher: 'Mrs. Ibrahim', grade: 'SS 3', studentsCount: 38, icon: 'flask', color: '#F59E0B' },
+  { id: '5', name: 'Biology', code: 'BIO-101', teacher: 'Mr. Bello', grade: 'SS 2', studentsCount: 42, icon: 'leaf', color: '#059669' },
+  { id: '6', name: 'Literature', code: 'LIT-101', teacher: 'Mrs. Adesanya', grade: 'SS 2', studentsCount: 42, icon: 'book-open-page-variant', color: '#EC4899' },
+  { id: '7', name: 'Geography', code: 'GEO-101', teacher: 'Mr. Ogundimu', grade: 'SS 1', studentsCount: 48, icon: 'earth', color: '#14B8A6' },
+  { id: '8', name: 'Economics', code: 'ECO-101', teacher: 'Dr. Nnamdi', grade: 'SS 1', studentsCount: 48, icon: 'chart-line', color: '#6366F1' },
+  { id: '9', name: 'Computer Science', code: 'CSC-101', teacher: 'Mr. Chukwu', grade: 'SS 2', studentsCount: 35, icon: 'laptop', color: '#0EA5E9' },
+];
+
+export const exams: Exam[] = [
+  { id: '1', name: 'First Term Examination', subject: 'Mathematics', date: '2025-03-15', duration: '2h 30min', totalMarks: 100, grade: 'SS 3', status: 'completed', studentsCount: 45 },
+  { id: '2', name: 'Mid-Term Test', subject: 'English Language', date: '2025-03-20', duration: '1h 30min', totalMarks: 50, grade: 'SS 3', status: 'completed', studentsCount: 45 },
+  { id: '3', name: 'Practical Exam', subject: 'Physics', date: '2025-04-05', duration: '3h', totalMarks: 100, grade: 'SS 3', status: 'completed', studentsCount: 38 },
+  { id: '4', name: 'Second Term Exam', subject: 'Chemistry', date: '2025-05-10', duration: '2h', totalMarks: 100, grade: 'SS 3', status: 'upcoming', studentsCount: 38 },
+  { id: '5', name: 'Continuous Assessment', subject: 'Biology', date: '2025-05-08', duration: '1h', totalMarks: 40, grade: 'SS 2', status: 'upcoming', studentsCount: 42 },
+  { id: '6', name: 'Mock Examination', subject: 'Mathematics', date: '2025-05-15', duration: '3h', totalMarks: 100, grade: 'SS 3', status: 'upcoming', studentsCount: 45 },
+];
+
+export const results: Result[] = [
+  { id: '1', studentName: 'Chioma Okafor', examName: 'First Term Examination', subject: 'Mathematics', score: 94, totalMarks: 100, grade: 'A+', percentage: 94, rank: 1, date: '2025-03-15' },
+  { id: '2', studentName: 'Adebayo Johnson', examName: 'First Term Examination', subject: 'Mathematics', score: 88, totalMarks: 100, grade: 'A', percentage: 88, rank: 2, date: '2025-03-15' },
+  { id: '3', studentName: 'Blessing Eze', examName: 'Mid-Term Test', subject: 'English Language', score: 46, totalMarks: 50, grade: 'A+', percentage: 92, rank: 1, date: '2025-03-20' },
+  { id: '4', studentName: 'Fatima Abdullahi', examName: 'First Term Examination', subject: 'Mathematics', score: 82, totalMarks: 100, grade: 'A', percentage: 82, rank: 3, date: '2025-03-15' },
+  { id: '5', studentName: 'Emmanuel Obi', examName: 'Practical Exam', subject: 'Physics', score: 76, totalMarks: 100, grade: 'B+', percentage: 76, rank: 5, date: '2025-04-05' },
+  { id: '6', studentName: 'Grace Nwosu', examName: 'Mid-Term Test', subject: 'English Language', score: 42, totalMarks: 50, grade: 'A', percentage: 84, rank: 2, date: '2025-03-20' },
+  { id: '7', studentName: 'Ibrahim Musa', examName: 'First Term Examination', subject: 'Mathematics', score: 65, totalMarks: 100, grade: 'B', percentage: 65, rank: 8, date: '2025-03-15' },
+  { id: '8', studentName: 'Yusuf Ahmed', examName: 'Practical Exam', subject: 'Physics', score: 58, totalMarks: 100, grade: 'C+', percentage: 58, rank: 12, date: '2025-04-05' },
+];
+
+export const aiReports: AIReport[] = [
+  {
+    id: '1',
+    title: 'SS 3 Overall Performance Report',
+    type: 'class',
+    generatedAt: '2025-04-28',
+    status: 'ready',
+    summary: 'SS 3 class shows strong performance with 91% pass rate. Mathematics and English remain top-performing subjects.',
+    insights: [
+      'Average class score improved by 5.2% compared to last term',
+      'Top 10 students maintain consistent A-grade performance',
+      'Physics practical scores show significant improvement',
+      'Attendance correlation with performance is 0.87',
+    ],
+  },
+  {
+    id: '2',
+    title: 'Student Progress Analysis - Q1',
+    type: 'overall',
+    generatedAt: '2025-04-25',
+    status: 'ready',
+    summary: 'Comprehensive analysis of student progress across all grades for the first quarter of 2025.',
+    insights: [
+      '78% of students showed improvement from previous assessment',
+      'Science subjects have the highest average scores',
+      'Junior secondary students need more support in Mathematics',
+      'Extra-curricular participation positively impacts academic performance',
+    ],
+  },
+  {
+    id: '3',
+    title: 'Mathematics Department Report',
+    type: 'subject',
+    generatedAt: '2025-04-20',
+    status: 'ready',
+    summary: 'Detailed analysis of Mathematics performance across all grades with actionable recommendations.',
+    insights: [
+      'SS 3 Mathematics average: 78.5% (above target)',
+      'Algebra topics show strongest performance',
+      'Geometry and Trigonometry need additional focus',
+      'Recommended: Additional tutorial sessions for bottom 20%',
+    ],
+  },
+  {
+    id: '4',
+    title: 'Attendance & Performance Correlation',
+    type: 'overall',
+    generatedAt: '2025-04-15',
+    status: 'ready',
+    summary: 'AI-generated analysis showing the relationship between student attendance and academic performance.',
+    insights: [
+      'Students with >95% attendance score 15% higher on average',
+      'Monday absences are most common across all grades',
+      'Regular attendees show more consistent improvement',
+      'Recommendation: Implement attendance incentive program',
+    ],
+  },
+];
+
+export const recentActivities = [
+  { id: '1', type: 'exam', title: 'Physics Practical Exam completed', time: '2 hours ago', icon: 'clipboard-check' },
+  { id: '2', type: 'report', title: 'AI Report generated for SS 3', time: '4 hours ago', icon: 'file-chart' },
+  { id: '3', type: 'student', title: '3 new students enrolled', time: '1 day ago', icon: 'account-plus' },
+  { id: '4', type: 'result', title: 'Mid-Term results published', time: '2 days ago', icon: 'trophy' },
+  { id: '5', type: 'exam', title: 'Mock Examination scheduled', time: '3 days ago', icon: 'calendar-clock' },
+];
+
+export const performanceData = [
+  { label: 'Math', value: 78, color: '#3B82F6' },
+  { label: 'Eng', value: 82, color: '#10B981' },
+  { label: 'Phy', value: 71, color: '#8B5CF6' },
+  { label: 'Chem', value: 75, color: '#F59E0B' },
+  { label: 'Bio', value: 80, color: '#059669' },
+  { label: 'Lit', value: 85, color: '#EC4899' },
+];
+
+export const gradeDistribution = [
+  { label: 'A+', value: 15, color: '#10B981' },
+  { label: 'A', value: 22, color: '#3B82F6' },
+  { label: 'B+', value: 18, color: '#6366F1' },
+  { label: 'B', value: 20, color: '#F59E0B' },
+  { label: 'C+', value: 12, color: '#F97316' },
+  { label: 'C', value: 8, color: '#EF4444' },
+  { label: 'D', value: 5, color: '#DC2626' },
+];
