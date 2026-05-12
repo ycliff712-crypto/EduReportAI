@@ -39,3 +39,9 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+android/
+dist/
+*.apk
+*.db
+__pycache__/
+*.egg-info/

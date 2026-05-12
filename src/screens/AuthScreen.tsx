@@ -1,22 +1,47 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Dimensions } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, Dimensions, ActivityIndicator, Alert, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { Colors, Typography, Spacing, BorderRadius, Gradients } from '../theme';
 import { useAuth } from '../context/AuthContext';
 
-const { width, height } = Dimensions.get('window');
+const { height } = Dimensions.get('window');
 
 const AuthScreen: React.FC = () => {
-  const { signIn } = useAuth();
+  const { signIn, signUp, loading, error, clearError } = useAuth();
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [schoolName, setSchoolName] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
-  const socialButtons = [
-    { icon: 'google' as const, label: 'Continue with Google', color: '#DB4437', bg: '#FFF' },
-    { icon: 'apple' as const, label: 'Continue with Apple', color: '#000', bg: '#FFF' },
-    { icon: 'microsoft' as const, label: 'Continue with Microsoft', color: '#00A4EF', bg: '#FFF' },
-    { icon: 'email-outline' as const, label: 'Continue with Email', color: Colors.accent, bg: '#FFF' },
-  ];
+  const handleSubmit = async () => {
+    if (!email.trim() || !password.trim()) {
+      Alert.alert('Error', 'Please enter email and password');
+      return;
+    }
+    if (isSignUp && !name.trim()) {
+      Alert.alert('Error', 'Please enter your name');
+      return;
+    }
+    try {
+      if (isSignUp) {
+        await signUp(name, email, password, schoolName || undefined);
+      } else {
+        await signIn(email, password);
+      }
+    } catch {
+      // error is already set in context
+    }
+  };
+
+  const fillDemo = () => {
+    setEmail('admin@smartschool.edu');
+    setPassword('admin123');
+    setIsSignUp(false);
+  };
 
   return (
     <View style={styles.container}>
@@ -34,58 +59,133 @@ const AuthScreen: React.FC = () => {
           <Text style={styles.appName}>EduReport AI</Text>
           <Text style={styles.tagline}>School Intelligence Platform</Text>
         </View>
-
         <View style={styles.decorativeCircle1} />
         <View style={styles.decorativeCircle2} />
         <View style={styles.decorativeCircle3} />
       </LinearGradient>
 
-      <View style={styles.bottomSection}>
-        <View style={styles.welcomeContainer}>
-          <Text style={styles.welcomeTitle}>Welcome Back</Text>
+      <KeyboardAvoidingView
+        style={styles.bottomSection}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+          <Text style={styles.welcomeTitle}>{isSignUp ? 'Create Account' : 'Welcome Back'}</Text>
           <Text style={styles.welcomeSubtitle}>
-            Sign in to access your school's AI-powered intelligence platform
+            {isSignUp ? 'Set up your school account' : 'Sign in to your school\'s AI-powered platform'}
           </Text>
-        </View>
 
-        <View style={styles.buttonsContainer}>
-          {socialButtons.map((btn, index) => (
-            <TouchableOpacity
-              key={index}
-              style={styles.socialButton}
-              onPress={signIn}
-              activeOpacity={0.7}
-            >
-              <MaterialCommunityIcons name={btn.icon} size={22} color={btn.color} />
-              <Text style={styles.socialButtonText}>{btn.label}</Text>
+          {error && (
+            <View style={styles.errorContainer}>
+              <MaterialCommunityIcons name="alert-circle" size={18} color={Colors.danger} />
+              <Text style={styles.errorText}>{error}</Text>
+              <TouchableOpacity onPress={clearError}>
+                <MaterialCommunityIcons name="close" size={18} color={Colors.danger} />
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {isSignUp && (
+            <>
+              <Text style={styles.inputLabel}>Full Name</Text>
+              <View style={styles.inputContainer}>
+                <MaterialCommunityIcons name="account-outline" size={20} color={Colors.textTertiary} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter your full name"
+                  placeholderTextColor={Colors.textTertiary}
+                  value={name}
+                  onChangeText={setName}
+                  autoCapitalize="words"
+                />
+              </View>
+
+              <Text style={styles.inputLabel}>School Name</Text>
+              <View style={styles.inputContainer}>
+                <MaterialCommunityIcons name="school-outline" size={20} color={Colors.textTertiary} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter your school name"
+                  placeholderTextColor={Colors.textTertiary}
+                  value={schoolName}
+                  onChangeText={setSchoolName}
+                />
+              </View>
+            </>
+          )}
+
+          <Text style={styles.inputLabel}>Email</Text>
+          <View style={styles.inputContainer}>
+            <MaterialCommunityIcons name="email-outline" size={20} color={Colors.textTertiary} />
+            <TextInput
+              style={styles.input}
+              placeholder="admin@smartschool.edu"
+              placeholderTextColor={Colors.textTertiary}
+              value={email}
+              onChangeText={(text) => { setEmail(text); clearError(); }}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+
+          <Text style={styles.inputLabel}>Password</Text>
+          <View style={styles.inputContainer}>
+            <MaterialCommunityIcons name="lock-outline" size={20} color={Colors.textTertiary} />
+            <TextInput
+              style={styles.input}
+              placeholder="Enter your password"
+              placeholderTextColor={Colors.textTertiary}
+              value={password}
+              onChangeText={(text) => { setPassword(text); clearError(); }}
+              secureTextEntry={!showPassword}
+            />
+            <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+              <MaterialCommunityIcons name={showPassword ? 'eye-off' : 'eye'} size={20} color={Colors.textTertiary} />
             </TouchableOpacity>
-          ))}
-        </View>
+          </View>
 
-        <View style={styles.dividerContainer}>
-          <View style={styles.divider} />
-          <Text style={styles.dividerText}>or</Text>
-          <View style={styles.divider} />
-        </View>
+          <TouchableOpacity style={styles.signInButton} onPress={handleSubmit} activeOpacity={0.8} disabled={loading}>
+            <LinearGradient
+              colors={Gradients.accent}
+              style={styles.signInGradient}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+            >
+              {loading ? (
+                <ActivityIndicator color={Colors.white} />
+              ) : (
+                <>
+                  <MaterialCommunityIcons name={isSignUp ? 'account-plus' : 'login'} size={20} color={Colors.white} />
+                  <Text style={styles.signInText}>{isSignUp ? 'Create Account' : 'Sign In'}</Text>
+                </>
+              )}
+            </LinearGradient>
+          </TouchableOpacity>
 
-        <TouchableOpacity style={styles.signInButton} onPress={signIn} activeOpacity={0.8}>
-          <LinearGradient
-            colors={Gradients.accent}
-            style={styles.signInGradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
+          <TouchableOpacity
+            style={styles.switchButton}
+            onPress={() => { setIsSignUp(!isSignUp); clearError(); }}
           >
-            <MaterialCommunityIcons name="login" size={20} color={Colors.white} />
-            <Text style={styles.signInText}>Sign In</Text>
-          </LinearGradient>
-        </TouchableOpacity>
+            <Text style={styles.switchText}>
+              {isSignUp ? 'Already have an account? ' : "Don't have an account? "}
+              <Text style={styles.switchLink}>{isSignUp ? 'Sign In' : 'Sign Up'}</Text>
+            </Text>
+          </TouchableOpacity>
 
-        <Text style={styles.termsText}>
-          By signing in, you agree to our{' '}
-          <Text style={styles.linkText}>Terms of Service</Text> and{' '}
-          <Text style={styles.linkText}>Privacy Policy</Text>
-        </Text>
-      </View>
+          {!isSignUp && (
+            <TouchableOpacity style={styles.demoButton} onPress={fillDemo}>
+              <MaterialCommunityIcons name="test-tube" size={16} color={Colors.accent} />
+              <Text style={styles.demoText}>Use Demo Account</Text>
+            </TouchableOpacity>
+          )}
+
+          <Text style={styles.termsText}>
+            By signing in, you agree to our{' '}
+            <Text style={styles.linkText}>Terms of Service</Text> and{' '}
+            <Text style={styles.linkText}>Privacy Policy</Text>
+          </Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 };
@@ -96,7 +196,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
   },
   topSection: {
-    height: height * 0.38,
+    height: height * 0.32,
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
@@ -158,89 +258,116 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     marginTop: -28,
+  },
+  scrollContent: {
     paddingHorizontal: Spacing.xl,
     paddingTop: Spacing.xxl,
-  },
-  welcomeContainer: {
-    alignItems: 'center',
-    marginBottom: Spacing.xl,
+    paddingBottom: Spacing.xxl,
   },
   welcomeTitle: {
     ...Typography.h2,
     color: Colors.textPrimary,
-    marginBottom: Spacing.sm,
+    textAlign: 'center',
+    marginBottom: Spacing.xs,
   },
   welcomeSubtitle: {
     ...Typography.body,
     color: Colors.textSecondary,
     textAlign: 'center',
-    lineHeight: 22,
+    marginBottom: Spacing.lg,
   },
-  buttonsContainer: {
-    gap: Spacing.md,
-  },
-  socialButton: {
+  errorContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.dangerLight,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    marginBottom: Spacing.md,
+  },
+  errorText: {
+    ...Typography.bodySmall,
+    color: Colors.danger,
+    flex: 1,
+    marginLeft: Spacing.sm,
+  },
+  inputLabel: {
+    ...Typography.bodySmall,
+    color: Colors.textPrimary,
+    fontWeight: '600',
+    marginBottom: Spacing.xs,
+    marginTop: Spacing.md,
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1.5,
     borderColor: Colors.border,
     borderRadius: BorderRadius.md,
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.base,
+    paddingHorizontal: Spacing.md,
+    height: 50,
+    backgroundColor: Colors.surfaceVariant,
   },
-  socialButtonText: {
-    ...Typography.button,
-    color: Colors.textPrimary,
-    marginLeft: Spacing.md,
-  },
-  dividerContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: Spacing.lg,
-  },
-  divider: {
+  input: {
     flex: 1,
-    height: 1,
-    backgroundColor: Colors.border,
-  },
-  dividerText: {
-    ...Typography.caption,
-    color: Colors.textTertiary,
-    marginHorizontal: Spacing.base,
+    ...Typography.body,
+    color: Colors.textPrimary,
+    marginLeft: Spacing.sm,
+    height: '100%',
   },
   signInButton: {
+    marginTop: Spacing.xl,
     borderRadius: BorderRadius.md,
     overflow: 'hidden',
-    shadowColor: Colors.accent,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 5,
   },
   signInGradient: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: Spacing.base,
-    borderRadius: BorderRadius.md,
+    paddingVertical: 14,
+    gap: Spacing.sm,
   },
   signInText: {
     ...Typography.button,
     color: Colors.white,
-    marginLeft: Spacing.sm,
+  },
+  switchButton: {
+    marginTop: Spacing.lg,
+    alignItems: 'center',
+  },
+  switchText: {
+    ...Typography.body,
+    color: Colors.textSecondary,
+  },
+  switchLink: {
+    color: Colors.accent,
+    fontWeight: '600',
+  },
+  demoButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderWidth: 1,
+    borderColor: Colors.accent + '30',
+    borderRadius: BorderRadius.md,
+    backgroundColor: Colors.accent + '08',
+  },
+  demoText: {
+    ...Typography.bodySmall,
+    color: Colors.accent,
+    fontWeight: '600',
+    marginLeft: Spacing.xs,
   },
   termsText: {
     ...Typography.caption,
     color: Colors.textTertiary,
     textAlign: 'center',
-    marginTop: Spacing.lg,
-    lineHeight: 18,
+    marginTop: Spacing.xl,
   },
   linkText: {
     color: Colors.accent,
-    fontWeight: '500',
   },
 });
 
