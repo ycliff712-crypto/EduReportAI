@@ -92,6 +92,10 @@ class Result(Base):
     student_id: Mapped[str] = mapped_column(String(36), ForeignKey("students.id"), nullable=False)
     exam_id: Mapped[str] = mapped_column(String(36), ForeignKey("exams.id"), nullable=False)
     subject_id: Mapped[str] = mapped_column(String(36), ForeignKey("subjects.id"), nullable=False)
+    class_test: Mapped[float] = mapped_column(Float, nullable=False, default=0)
+    assignment: Mapped[float] = mapped_column(Float, nullable=False, default=0)
+    mid_term: Mapped[float] = mapped_column(Float, nullable=False, default=0)
+    exam_score: Mapped[float] = mapped_column(Float, nullable=False, default=0)
     score: Mapped[float] = mapped_column(Float, nullable=False)
     total_marks: Mapped[int] = mapped_column(Integer, nullable=False, default=100)
     grade: Mapped[str] = mapped_column(String(5), nullable=False)
@@ -109,16 +113,19 @@ class AIReport(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=gen_uuid)
     exam_id: Mapped[str] = mapped_column(String(36), ForeignKey("exams.id"), nullable=False)
+    student_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("students.id"), nullable=True)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     summary: Mapped[str] = mapped_column(Text, nullable=False)
     strengths: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     weaknesses: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     predictions: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     recommendations: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    school_remark: Mapped[str] = mapped_column(Text, nullable=False, default="")
     generated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False)
 
     exam: Mapped["Exam"] = relationship()
+    student: Mapped["Student | None"] = relationship()
 
 
 class SchoolSettings(Base):

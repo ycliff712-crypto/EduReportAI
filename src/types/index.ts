@@ -41,6 +41,10 @@ export interface Result {
   student_name: string;
   subject_name: string;
   exam_name: string;
+  class_test: number;
+  assignment: number;
+  mid_term: number;
+  exam_score: number;
   score: number;
   total_marks: number;
   grade: string;
@@ -50,12 +54,20 @@ export interface Result {
 export interface AIReport {
   id: string;
   exam_id: string;
+  student_id?: string;
+  student_name?: string;
+  student_class?: string;
+  student_gender?: string;
+  student_average?: number;
+  student_passed?: number;
+  student_subjects?: number;
   title: string;
   summary: string;
   strengths: string[];
   weaknesses: string[];
   predictions: string[];
   recommendations: string[];
+  school_remark: string;
   generated_at: string;
 }
 
@@ -75,7 +87,7 @@ export interface AnalyticsData {
   subject_performance: { subject: string; average: number; count: number }[];
   class_performance: { class_name: string; average: number; count: number }[];
   grade_frequency: Record<string, number>;
-  top_performers: { name: string; average: number; class_name: string }[];
+  top_performers: { name: string; average: number; class_name: string; subjects_count?: number }[];
   at_risk_students: { name: string; average: number; class_name: string }[];
   subject_rankings: { subject: string; average: number; count: number; rank: number; performance: string }[];
 }

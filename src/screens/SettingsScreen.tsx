@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Alert, RefreshControl, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Alert, RefreshControl, Linking } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Typography } from '../theme';
+import { Colors } from '../theme';
 import { useAuth } from '../context/AuthContext';
 import { useAPI } from '../services/hooks';
 import { getSettings, updateSchoolName, clearAllResults, deleteAllStudents } from '../services/api';
 import { Settings } from '../types';
+import AppHeader from '../components/AppHeader';
+
+const APP_VERSION = '1.0.0';
 
 const SettingsScreen = () => {
   const { user, signOut } = useAuth();
@@ -60,12 +62,10 @@ const SettingsScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
+      <AppHeader onRefresh={refresh} />
       <ScrollView refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} />} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Settings</Text>
-          <Text style={styles.subtitle}>Manage your school and account</Text>
-        </View>
+        <Text style={styles.pageTitle}>Settings</Text>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Account</Text>
@@ -149,6 +149,41 @@ const SettingsScreen = () => {
         </View>
 
         <View style={styles.section}>
+          <Text style={styles.sectionTitle}>About</Text>
+          <View style={styles.aboutRow}>
+            <View style={[styles.settingsIcon, { backgroundColor: '#8B5CF615' }]}>
+              <MaterialCommunityIcons name="information" size={20} color="#8B5CF6" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.settingsLabel}>App Version</Text>
+              <Text style={styles.settingsValue}>{APP_VERSION}</Text>
+            </View>
+          </View>
+          <View style={styles.aboutRow}>
+            <View style={[styles.settingsIcon, { backgroundColor: Colors.accent + '15' }]}>
+              <MaterialCommunityIcons name="code-tags" size={20} color={Colors.accent} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.settingsLabel}>Developed by</Text>
+              <Text style={styles.settingsValue}>Spycotech</Text>
+            </View>
+          </View>
+          <View style={styles.aboutRow}>
+            <View style={[styles.settingsIcon, { backgroundColor: Colors.success + '15' }]}>
+              <MaterialCommunityIcons name="account-star" size={20} color={Colors.success} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.settingsLabel}>Developer</Text>
+              <Text style={styles.settingsValue}>Benjamin Larweh</Text>
+            </View>
+          </View>
+          <View style={styles.aboutDivider} />
+          <Text style={styles.aboutDescription}>
+            EduReport AI is an intelligent school management and reporting system that leverages AI to provide comprehensive student performance analysis, automated report generation, and actionable insights for educators.
+          </Text>
+        </View>
+
+        <View style={styles.section}>
           <View style={styles.dangerHeader}>
             <MaterialCommunityIcons name="alert-circle" size={20} color={Colors.danger} />
             <Text style={[styles.sectionTitle, { color: Colors.danger, marginLeft: 8, marginBottom: 0 }]}>Danger Zone</Text>
@@ -174,44 +209,52 @@ const SettingsScreen = () => {
           <Text style={styles.logoutBtnText}>Sign Out</Text>
         </TouchableOpacity>
 
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>EduReport AI v{APP_VERSION}</Text>
+          <Text style={styles.footerText}>Developed by Spycotech - Benjamin Larweh</Text>
+        </View>
+
         <View style={{ height: 30 }} />
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
-  header: { padding: Spacing.base },
-  title: { ...Typography.h2, color: Colors.textPrimary },
-  subtitle: { ...Typography.bodySmall, color: Colors.textSecondary, marginTop: 2 },
-  section: { backgroundColor: Colors.white, borderRadius: BorderRadius.lg, marginHorizontal: Spacing.base, marginBottom: 12, padding: Spacing.base },
-  sectionTitle: { ...Typography.h4, color: Colors.textPrimary, marginBottom: 12 },
+  container: { flex: 1, backgroundColor: '#F1F5F9' },
+  pageTitle: { fontSize: 20, fontWeight: '700', color: Colors.textPrimary, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 },
+  section: { backgroundColor: Colors.white, borderRadius: 12, marginHorizontal: 12, marginBottom: 12, padding: 16, elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3 },
+  sectionTitle: { fontSize: 15, fontWeight: '700', color: Colors.textPrimary, marginBottom: 12 },
   settingsRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
   settingsIcon: { width: 40, height: 40, borderRadius: 10, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
-  settingsLabel: { ...Typography.subtitle, color: Colors.textPrimary },
-  settingsValue: { ...Typography.caption, color: Colors.textSecondary },
+  settingsLabel: { fontSize: 14, fontWeight: '600', color: Colors.textPrimary },
+  settingsValue: { fontSize: 12, color: Colors.textSecondary, marginTop: 1 },
   roleBadge: { backgroundColor: Colors.accent + '15', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6 },
-  roleBadgeText: { ...Typography.caption, color: Colors.accent, fontWeight: '600', textTransform: 'capitalize' },
-  setNameBtn: { backgroundColor: Colors.accent, paddingHorizontal: 14, paddingVertical: 8, borderRadius: BorderRadius.md },
-  setNameBtnText: { ...Typography.caption, color: Colors.white, fontWeight: '600' },
-  input: { backgroundColor: Colors.surfaceVariant, borderRadius: BorderRadius.md, paddingHorizontal: 14, paddingVertical: 12, ...Typography.body, color: Colors.textPrimary, borderWidth: 1, borderColor: Colors.border },
+  roleBadgeText: { fontSize: 11, color: Colors.accent, fontWeight: '600', textTransform: 'capitalize' },
+  setNameBtn: { backgroundColor: Colors.accent, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
+  setNameBtnText: { fontSize: 12, color: Colors.white, fontWeight: '600' },
+  input: { backgroundColor: '#F8FAFC', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: Colors.textPrimary, borderWidth: 1, borderColor: '#E2E8F0' },
   editButtons: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 10 },
-  cancelBtn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: BorderRadius.md, borderWidth: 1, borderColor: Colors.border },
-  cancelBtnText: { ...Typography.button, color: Colors.textSecondary, fontSize: 13 },
-  saveBtn: { backgroundColor: Colors.accent, paddingHorizontal: 16, paddingVertical: 10, borderRadius: BorderRadius.md },
-  saveBtnText: { ...Typography.button, color: Colors.white, fontSize: 13 },
+  cancelBtn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: '#E2E8F0' },
+  cancelBtnText: { fontSize: 13, color: Colors.textSecondary, fontWeight: '500' },
+  saveBtn: { backgroundColor: Colors.accent, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 },
+  saveBtnText: { fontSize: 13, color: Colors.white, fontWeight: '600' },
   dataGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   dataItem: { width: '33%', alignItems: 'center', marginBottom: 16 },
   dataIcon: { width: 40, height: 40, borderRadius: 10, justifyContent: 'center', alignItems: 'center', marginBottom: 6 },
-  dataValue: { ...Typography.h3, color: Colors.textPrimary },
-  dataLabel: { ...Typography.caption, color: Colors.textSecondary },
+  dataValue: { fontSize: 20, fontWeight: '800', color: Colors.textPrimary },
+  dataLabel: { fontSize: 11, color: Colors.textSecondary },
+  aboutRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
+  aboutDivider: { height: 1, backgroundColor: '#E2E8F0', marginVertical: 12 },
+  aboutDescription: { fontSize: 13, color: Colors.textSecondary, lineHeight: 19 },
   dangerHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  dangerBtn: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.borderLight },
-  dangerBtnTitle: { ...Typography.subtitle, color: Colors.danger, fontSize: 14 },
-  dangerBtnSub: { ...Typography.caption, color: Colors.textTertiary, marginTop: 2 },
-  logoutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.white, borderRadius: BorderRadius.lg, marginHorizontal: Spacing.base, marginBottom: 12, paddingVertical: 14, borderWidth: 1, borderColor: Colors.dangerLight },
-  logoutBtnText: { ...Typography.button, color: Colors.danger, marginLeft: 8 },
+  dangerBtn: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#FEE2E2' },
+  dangerBtnTitle: { fontSize: 14, fontWeight: '600', color: Colors.danger },
+  dangerBtnSub: { fontSize: 11, color: Colors.textTertiary, marginTop: 2 },
+  logoutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.white, borderRadius: 12, marginHorizontal: 12, marginBottom: 12, paddingVertical: 14, borderWidth: 1, borderColor: '#FEE2E2' },
+  logoutBtnText: { fontSize: 14, fontWeight: '600', color: Colors.danger, marginLeft: 8 },
+  footer: { alignItems: 'center', paddingVertical: 16 },
+  footerText: { fontSize: 11, color: Colors.textTertiary, lineHeight: 18 },
 });
 
 export default SettingsScreen;

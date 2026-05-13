@@ -1,221 +1,339 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Alert, RefreshControl, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useState, useEffect } from 'react';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, RefreshControl, ActivityIndicator, Alert, Dimensions } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Typography } from '../theme';
+import { Colors } from '../theme';
 import { useAPI } from '../services/hooks';
 import { getExams, getStudents, getSubjects, getResults, createResult, deleteResult } from '../services/api';
 import { Exam, Student, Subject, Result } from '../types';
+import AppHeader from '../components/AppHeader';
+
+const { width } = Dimensions.get('window');
 
 const GRADING_SCALE = [
-  { grade: 'A1', range: '75-100', color: '#10B981' },
-  { grade: 'B2', range: '70-74', color: '#3B82F6' },
-  { grade: 'B3', range: '65-69', color: '#6366F1' },
-  { grade: 'C4', range: '60-64', color: '#8B5CF6' },
-  { grade: 'C5', range: '55-59', color: '#F59E0B' },
-  { grade: 'C6', range: '50-54', color: '#F97316' },
-  { grade: 'D7', range: '45-49', color: '#EF4444' },
-  { grade: 'E8', range: '40-44', color: '#DC2626' },
-  { grade: 'F9', range: '0-39', color: '#991B1B' },
+  { grade: 'A1', range: '80-100', desc: 'Excellent' },
+  { grade: 'B2', range: '70-79', desc: 'Very Good' },
+  { grade: 'B3', range: '65-69', desc: 'Good' },
+  { grade: 'C4', range: '60-64', desc: 'Credit' },
+  { grade: 'C5', range: '55-59', desc: 'Credit' },
+  { grade: 'C6', range: '50-54', desc: 'Credit' },
+  { grade: 'D7', range: '40-49', desc: 'Pass' },
+  { grade: 'E8', range: '30-39', desc: 'Pass' },
+  { grade: 'F9', range: '0-29', desc: 'Fail' },
 ];
 
 const ResultsScreen = () => {
-  const [selectedExamId, setSelectedExamId] = useState('');
-  const [selectedStudentId, setSelectedStudentId] = useState('');
-  const [selectedSubjectId, setSelectedSubjectId] = useState('');
-  const [score, setScore] = useState('');
-  const [showExamPicker, setShowExamPicker] = useState(false);
-  const [showStudentPicker, setShowStudentPicker] = useState(false);
-  const [showSubjectPicker, setShowSubjectPicker] = useState(false);
-
   const { data: exams } = useAPI<Exam[]>(() => getExams(), []);
-  const { data: students } = useAPI<Student[]>(() => getStudents(), []);
+  const { data: allStudents } = useAPI<Student[]>(() => getStudents(), []);
   const { data: subjects } = useAPI<Subject[]>(() => getSubjects(), []);
-  const { data: results, loading, refresh } = useAPI<Result[]>(() => getResults(selectedExamId), [selectedExamId]);
+
+  const [selectedExamId, setSelectedExamId] = useState('');
+  const [selectedSubjectId, setSelectedSubjectId] = useState('');
+  const [showExamPicker, setShowExamPicker] = useState(false);
+  const [showSubjectPicker, setShowSubjectPicker] = useState(false);
+  const [results, setResults] = useState<Result[]>([]);
+  const [loadingResults, setLoadingResults] = useState(false);
 
   const selectedExam = exams?.find(e => e.id === selectedExamId);
-  const selectedStudent = students?.find(s => s.id === selectedStudentId);
   const selectedSubject = subjects?.find(s => s.id === selectedSubjectId);
 
-  const handleSubmitScore = async () => {
-    if (!selectedExamId || !selectedStudentId || !selectedSubjectId || !score) {
-      Alert.alert('Error', 'Select exam, student, subject, and enter a score');
-      return;
+  const students = selectedExam
+    ? allStudents?.filter(s => s.class_name === selectedExam.class_name)
+    : [];
+
+  interface ScoreEntry {
+    class_test: string;
+    assignment: string;
+    mid_term: string;
+    exam_score: string;
+  }
+
+  const [scores, setScores] = useState<Record<string, ScoreEntry>>({});
+  const [submitting, setSubmitting] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (selectedExamId && selectedSubjectId) {
+      loadResults();
     }
-    const scoreNum = parseFloat(score);
-    if (isNaN(scoreNum) || scoreNum < 0 || scoreNum > 100) {
-      Alert.alert('Error', 'Score must be between 0 and 100');
-      return;
-    }
+  }, [selectedExamId, selectedSubjectId]);
+
+  const loadResults = async () => {
+    if (!selectedExamId) return;
+    setLoadingResults(true);
     try {
-      await createResult({ student_id: selectedStudentId, exam_id: selectedExamId, subject_id: selectedSubjectId, score: scoreNum, total_marks: 100 });
-      setScore('');
-      setSelectedStudentId('');
-      setSelectedSubjectId('');
-      refresh();
-      Alert.alert('Success', 'Result recorded');
-    } catch (err: any) {
-      Alert.alert('Error', err.message);
+      const res = await getResults(selectedExamId);
+      setResults(res);
+      const newScores: Record<string, ScoreEntry> = {};
+      if (students) {
+        for (const s of students) {
+          const existing = res.find(r => r.student_id === s.id && r.subject_id === selectedSubjectId);
+          if (existing) {
+            newScores[s.id] = {
+              class_test: existing.class_test.toString(),
+              assignment: existing.assignment.toString(),
+              mid_term: existing.mid_term.toString(),
+              exam_score: existing.exam_score.toString(),
+            };
+          } else {
+            newScores[s.id] = { class_test: '', assignment: '', mid_term: '', exam_score: '' };
+          }
+        }
+      }
+      setScores(newScores);
+    } catch (e) {
+      // ignore
     }
+    setLoadingResults(false);
   };
 
-  const handleDelete = (id: string) => {
-    Alert.alert('Delete Result', 'Remove this result?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: async () => { await deleteResult(id); refresh(); } },
-    ]);
+  const handleSubmitScore = async (studentId: string) => {
+    const entry = scores[studentId];
+    if (!entry || !selectedSubjectId) return;
+
+    const ct = parseFloat(entry.class_test) || 0;
+    const as = parseFloat(entry.assignment) || 0;
+    const mt = parseFloat(entry.mid_term) || 0;
+    const ex = parseFloat(entry.exam_score) || 0;
+
+    if (ct > 10 || as > 10 || mt > 30 || ex > 50) {
+      Alert.alert('Error', 'Scores exceed maximum: C/Test ≤10, Assignment ≤10, Mid-Term ≤30, Exam ≤50');
+      return;
+    }
+
+    setSubmitting(prev => ({ ...prev, [studentId]: true }));
+    try {
+      await createResult({
+        student_id: studentId,
+        exam_id: selectedExamId,
+        subject_id: selectedSubjectId,
+        class_test: ct,
+        assignment: as,
+        mid_term: mt,
+        exam_score: ex,
+      });
+      await loadResults();
+    } catch (err: any) {
+      Alert.alert('Error', err.message || 'Failed to save');
+    }
+    setSubmitting(prev => ({ ...prev, [studentId]: false }));
+  };
+
+  const getTotal = (studentId: string) => {
+    const entry = scores[studentId];
+    if (!entry) return 0;
+    return (parseFloat(entry.class_test) || 0) + (parseFloat(entry.assignment) || 0) +
+      (parseFloat(entry.mid_term) || 0) + (parseFloat(entry.exam_score) || 0);
+  };
+
+  const getGrade = (total: number) => {
+    if (total >= 80) return 'A1';
+    if (total >= 70) return 'B2';
+    if (total >= 65) return 'B3';
+    if (total >= 60) return 'C4';
+    if (total >= 55) return 'C5';
+    if (total >= 50) return 'C6';
+    if (total >= 40) return 'D7';
+    if (total >= 30) return 'E8';
+    return 'F9';
+  };
+
+  const getGradeColor = (grade: string) => {
+    if (grade.startsWith('A')) return '#059669';
+    if (grade.startsWith('B')) return '#2563EB';
+    if (grade.startsWith('C')) return '#D97706';
+    if (grade.startsWith('D') || grade.startsWith('E')) return '#EA580C';
+    return '#DC2626';
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} />} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Results & Grading</Text>
-          <Text style={styles.subtitle}>Enter and manage student scores</Text>
-        </View>
+    <View style={styles.container}>
+      <AppHeader />
+      <ScrollView showsVerticalScrollIndicator={false}>
+        <Text style={styles.pageTitle}>Results & Grading</Text>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Grading Scale Reference</Text>
-          <View style={styles.gradeGrid}>
+        <View style={styles.card}>
+          <View style={styles.cardHeader}>
+            <MaterialCommunityIcons name="school" size={18} color={Colors.accent} />
+            <Text style={styles.cardHeaderText}>Grading Scale Reference</Text>
+          </View>
+          <View style={styles.gradingGrid}>
             {GRADING_SCALE.map(g => (
-              <View key={g.grade} style={styles.gradeItem}>
-                <View style={[styles.gradeBadge, { backgroundColor: g.color + '20' }]}>
-                  <Text style={[styles.gradeText, { color: g.color }]}>{g.grade}</Text>
+              <View key={g.grade} style={styles.gradingItem}>
+                <View style={[styles.gradeBadge, { backgroundColor: getGradeColor(g.grade) + '15' }]}>
+                  <Text style={[styles.gradeBadgeText, { color: getGradeColor(g.grade) }]}>{g.grade}</Text>
                 </View>
-                <Text style={styles.gradeRange}>{g.range}%</Text>
+                <Text style={styles.gradeRange}>{g.range}</Text>
               </View>
             ))}
           </View>
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Enter Results</Text>
+        <View style={styles.card}>
+          <View style={styles.cardHeader}>
+            <MaterialCommunityIcons name="file-edit" size={18} color={Colors.accent} />
+            <Text style={styles.cardHeaderText}>Enter Scores</Text>
+          </View>
 
-          <Text style={styles.inputLabel}>Select Exam</Text>
-          <TouchableOpacity style={styles.dropdown} onPress={() => setShowExamPicker(!showExamPicker)}>
+          <Text style={styles.label}>Select Exam</Text>
+          <TouchableOpacity style={styles.dropdown} onPress={() => { setShowExamPicker(!showExamPicker); setShowSubjectPicker(false); }}>
             <Text style={selectedExam ? styles.dropdownTextSelected : styles.dropdownText}>
-              {selectedExam ? `${selectedExam.name} - ${selectedExam.class_name}` : 'Choose an exam...'}
+              {selectedExam ? `${selectedExam.name} - ${selectedExam.class_name}` : 'Choose exam...'}
             </Text>
-            <MaterialCommunityIcons name="chevron-down" size={20} color={Colors.textSecondary} />
+            <MaterialCommunityIcons name="chevron-down" size={18} color={Colors.textSecondary} />
           </TouchableOpacity>
           {showExamPicker && (
             <View style={styles.pickerList}>
               {exams?.map(e => (
-                <TouchableOpacity key={e.id} style={styles.pickerItem} onPress={() => { setSelectedExamId(e.id); setShowExamPicker(false); }}>
+                <TouchableOpacity key={e.id} style={styles.pickerItem} onPress={() => { setSelectedExamId(e.id); setShowExamPicker(false); setSelectedSubjectId(''); }}>
                   <Text style={styles.pickerText}>{e.name} - {e.class_name}</Text>
                 </TouchableOpacity>
               ))}
             </View>
           )}
 
-          {selectedExamId && (
-            <>
-              <Text style={styles.inputLabel}>Select Student</Text>
-              <TouchableOpacity style={styles.dropdown} onPress={() => setShowStudentPicker(!showStudentPicker)}>
-                <Text style={selectedStudent ? styles.dropdownTextSelected : styles.dropdownText}>
-                  {selectedStudent ? selectedStudent.name : 'Choose a student...'}
-                </Text>
-                <MaterialCommunityIcons name="chevron-down" size={20} color={Colors.textSecondary} />
-              </TouchableOpacity>
-              {showStudentPicker && (
-                <View style={styles.pickerList}>
-                  {students?.map(s => (
-                    <TouchableOpacity key={s.id} style={styles.pickerItem} onPress={() => { setSelectedStudentId(s.id); setShowStudentPicker(false); }}>
-                      <Text style={styles.pickerText}>{s.name} ({s.class_name})</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-
-              <Text style={styles.inputLabel}>Select Subject</Text>
-              <TouchableOpacity style={styles.dropdown} onPress={() => setShowSubjectPicker(!showSubjectPicker)}>
-                <Text style={selectedSubject ? styles.dropdownTextSelected : styles.dropdownText}>
-                  {selectedSubject ? selectedSubject.name : 'Choose a subject...'}
-                </Text>
-                <MaterialCommunityIcons name="chevron-down" size={20} color={Colors.textSecondary} />
-              </TouchableOpacity>
-              {showSubjectPicker && (
-                <View style={styles.pickerList}>
-                  {subjects?.map(s => (
-                    <TouchableOpacity key={s.id} style={styles.pickerItem} onPress={() => { setSelectedSubjectId(s.id); setShowSubjectPicker(false); }}>
-                      <Text style={styles.pickerText}>{s.name} ({s.code})</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-
-              <Text style={styles.inputLabel}>Score (0-100)</Text>
-              <TextInput style={styles.input} value={score} onChangeText={setScore} keyboardType="numeric" placeholder="Enter score" placeholderTextColor={Colors.textTertiary} />
-
-              <TouchableOpacity style={styles.submitBtn} onPress={handleSubmitScore}>
-                <MaterialCommunityIcons name="check" size={18} color={Colors.white} />
-                <Text style={styles.submitBtnText}>Record Score</Text>
-              </TouchableOpacity>
-            </>
+          <Text style={[styles.label, { marginTop: 12 }]}>Select Subject</Text>
+          <TouchableOpacity style={[styles.dropdown, !selectedExamId && { opacity: 0.5 }]} onPress={() => { if (selectedExamId) { setShowSubjectPicker(!showSubjectPicker); setShowExamPicker(false); } }}>
+            <Text style={selectedSubject ? styles.dropdownTextSelected : styles.dropdownText}>
+              {selectedSubject ? selectedSubject.name : (selectedExamId ? 'Choose subject...' : 'Select exam first')}
+            </Text>
+            <MaterialCommunityIcons name="chevron-down" size={18} color={Colors.textSecondary} />
+          </TouchableOpacity>
+          {showSubjectPicker && (
+            <View style={styles.pickerList}>
+              {subjects?.map(s => (
+                <TouchableOpacity key={s.id} style={styles.pickerItem} onPress={() => { setSelectedSubjectId(s.id); setShowSubjectPicker(false); }}>
+                  <Text style={styles.pickerText}>{s.name} ({s.code})</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           )}
         </View>
 
-        {selectedExamId && results && results.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Recorded Results ({results.length})</Text>
-            {results.map(r => (
-              <View key={r.id} style={styles.resultRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.resultName}>{r.student_name}</Text>
-                  <Text style={styles.resultSub}>{r.subject_name}</Text>
-                </View>
-                <Text style={styles.resultScore}>{r.score}/{r.total_marks}</Text>
-                <View style={[styles.resultGrade, { backgroundColor: getGradeColor(r.grade) + '20' }]}>
-                  <Text style={[styles.resultGradeText, { color: getGradeColor(r.grade) }]}>{r.grade}</Text>
-                </View>
-                <Text style={styles.resultPct}>{r.percentage}%</Text>
-                <TouchableOpacity onPress={() => handleDelete(r.id)} style={{ padding: 4 }}>
-                  <MaterialCommunityIcons name="trash-can-outline" size={16} color={Colors.danger} />
-                </TouchableOpacity>
-              </View>
-            ))}
+        {selectedExamId && selectedSubjectId && students && students.length > 0 && (
+          <View style={styles.card}>
+            <View style={styles.cardHeader}>
+              <MaterialCommunityIcons name="account-group" size={18} color={Colors.accent} />
+              <Text style={styles.cardHeaderText}>
+                {selectedExam?.class_name} - {selectedSubject?.name} ({students.length} students)
+              </Text>
+            </View>
+
+            <View style={styles.scoreHeaderRow}>
+              <Text style={[styles.scoreHeaderCell, { flex: 2 }]}>Student</Text>
+              <Text style={styles.scoreHeaderCell}>C/Test{'\n'}/10</Text>
+              <Text style={styles.scoreHeaderCell}>Assign.{'\n'}/10</Text>
+              <Text style={styles.scoreHeaderCell}>Mid-T{'\n'}/30</Text>
+              <Text style={styles.scoreHeaderCell}>Exam{'\n'}/50</Text>
+              <Text style={styles.scoreHeaderCell}>Total</Text>
+              <Text style={styles.scoreHeaderCell}>Grade</Text>
+              <Text style={[styles.scoreHeaderCell, { width: 36 }]}></Text>
+            </View>
+
+            {loadingResults ? (
+              <ActivityIndicator size="small" color={Colors.accent} style={{ marginVertical: 20 }} />
+            ) : (
+              students.map((student) => {
+                const entry = scores[student.id] || { class_test: '', assignment: '', mid_term: '', exam_score: '' };
+                const total = getTotal(student.id);
+                const grade = total > 0 ? getGrade(total) : '-';
+                const isSubmitting = submitting[student.id];
+
+                return (
+                  <View key={student.id} style={styles.scoreRow}>
+                    <View style={[styles.scoreCell, { flex: 2 }]}>
+                      <Text style={styles.studentName} numberOfLines={1}>{student.name}</Text>
+                    </View>
+                    <TextInput
+                      style={styles.scoreInput}
+                      value={entry.class_test}
+                      onChangeText={v => setScores(prev => ({ ...prev, [student.id]: { ...prev[student.id], class_test: v } }))}
+                      keyboardType="numeric"
+                      placeholder="0"
+                      placeholderTextColor="#CBD5E1"
+                    />
+                    <TextInput
+                      style={styles.scoreInput}
+                      value={entry.assignment}
+                      onChangeText={v => setScores(prev => ({ ...prev, [student.id]: { ...prev[student.id], assignment: v } }))}
+                      keyboardType="numeric"
+                      placeholder="0"
+                      placeholderTextColor="#CBD5E1"
+                    />
+                    <TextInput
+                      style={styles.scoreInput}
+                      value={entry.mid_term}
+                      onChangeText={v => setScores(prev => ({ ...prev, [student.id]: { ...prev[student.id], mid_term: v } }))}
+                      keyboardType="numeric"
+                      placeholder="0"
+                      placeholderTextColor="#CBD5E1"
+                    />
+                    <TextInput
+                      style={styles.scoreInput}
+                      value={entry.exam_score}
+                      onChangeText={v => setScores(prev => ({ ...prev, [student.id]: { ...prev[student.id], exam_score: v } }))}
+                      keyboardType="numeric"
+                      placeholder="0"
+                      placeholderTextColor="#CBD5E1"
+                    />
+                    <View style={styles.scoreCell}>
+                      <Text style={styles.totalText}>{total || '-'}</Text>
+                    </View>
+                    <View style={styles.scoreCell}>
+                      <View style={[styles.gradeChip, { backgroundColor: total > 0 ? getGradeColor(grade) + '15' : '#F1F5F9' }]}>
+                        <Text style={[styles.gradeChipText, { color: total > 0 ? getGradeColor(grade) : '#94A3B8' }]}>{grade}</Text>
+                      </View>
+                    </View>
+                    <TouchableOpacity
+                      style={[styles.saveBtn, isSubmitting && { opacity: 0.5 }]}
+                      onPress={() => handleSubmitScore(student.id)}
+                      disabled={isSubmitting}
+                    >
+                      {isSubmitting ? (
+                        <ActivityIndicator size="small" color={Colors.white} />
+                      ) : (
+                        <MaterialCommunityIcons name="check" size={14} color={Colors.white} />
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                );
+              })
+            )}
           </View>
         )}
+
         <View style={{ height: 30 }} />
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
-function getGradeColor(grade: string): string {
-  const found = GRADING_SCALE.find(g => g.grade === grade);
-  return found?.color || Colors.textSecondary;
-}
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
-  header: { padding: Spacing.base },
-  title: { ...Typography.h2, color: Colors.textPrimary },
-  subtitle: { ...Typography.bodySmall, color: Colors.textSecondary, marginTop: 2 },
-  section: { backgroundColor: Colors.white, borderRadius: BorderRadius.lg, marginHorizontal: Spacing.base, marginBottom: 12, padding: Spacing.base },
-  sectionTitle: { ...Typography.h4, color: Colors.textPrimary, marginBottom: 12 },
-  gradeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  gradeItem: { flexDirection: 'row', alignItems: 'center', width: '30%', marginBottom: 6 },
-  gradeBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, marginRight: 6 },
-  gradeText: { ...Typography.caption, fontWeight: '700', fontSize: 12 },
-  gradeRange: { ...Typography.caption, color: Colors.textSecondary, fontSize: 11 },
-  inputLabel: { ...Typography.caption, color: Colors.textSecondary, fontWeight: '600', marginBottom: 6, marginTop: 12 },
-  dropdown: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: Colors.surfaceVariant, borderRadius: BorderRadius.md, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1, borderColor: Colors.border },
-  dropdownText: { ...Typography.body, color: Colors.textTertiary },
-  dropdownTextSelected: { ...Typography.body, color: Colors.textPrimary },
-  pickerList: { backgroundColor: Colors.surfaceVariant, borderRadius: BorderRadius.md, marginTop: 4, borderWidth: 1, borderColor: Colors.border, maxHeight: 200 },
-  pickerItem: { paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: Colors.borderLight },
-  pickerText: { ...Typography.body, color: Colors.textPrimary },
-  input: { backgroundColor: Colors.surfaceVariant, borderRadius: BorderRadius.md, paddingHorizontal: 14, paddingVertical: 12, ...Typography.body, color: Colors.textPrimary, borderWidth: 1, borderColor: Colors.border },
-  submitBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.accent, borderRadius: BorderRadius.md, paddingVertical: 14, marginTop: 16 },
-  submitBtnText: { ...Typography.button, color: Colors.white, marginLeft: 6 },
-  resultRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Colors.borderLight },
-  resultName: { ...Typography.subtitle, color: Colors.textPrimary, fontSize: 13 },
-  resultSub: { ...Typography.caption, color: Colors.textSecondary },
-  resultScore: { ...Typography.subtitle, color: Colors.textPrimary, marginHorizontal: 8, fontSize: 13 },
-  resultGrade: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, marginHorizontal: 4 },
-  resultGradeText: { ...Typography.caption, fontWeight: '700', fontSize: 11 },
-  resultPct: { ...Typography.caption, color: Colors.textSecondary, marginHorizontal: 4, width: 40, textAlign: 'right' },
+  container: { flex: 1, backgroundColor: '#F1F5F9' },
+  pageTitle: { fontSize: 20, fontWeight: '700', color: Colors.textPrimary, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 },
+  card: { backgroundColor: Colors.white, borderRadius: 12, marginHorizontal: 12, marginBottom: 12, padding: 16, elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3 },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
+  cardHeaderText: { fontSize: 14, fontWeight: '700', color: Colors.textPrimary, marginLeft: 8, flex: 1 },
+  label: { fontSize: 13, fontWeight: '600', color: Colors.textSecondary, marginBottom: 6 },
+  dropdown: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 8, padding: 12 },
+  dropdownText: { flex: 1, fontSize: 13, color: Colors.textTertiary },
+  dropdownTextSelected: { flex: 1, fontSize: 13, color: Colors.textPrimary, fontWeight: '500' },
+  pickerList: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 8, marginTop: 4, maxHeight: 200 },
+  pickerItem: { paddingVertical: 10, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
+  pickerText: { fontSize: 13, color: Colors.textPrimary },
+  gradingGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  gradingItem: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
+  gradeBadge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, marginRight: 4 },
+  gradeBadgeText: { fontSize: 11, fontWeight: '700' },
+  gradeRange: { fontSize: 10, color: Colors.textSecondary },
+  scoreHeaderRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 8, paddingVertical: 8, paddingHorizontal: 4, marginBottom: 4 },
+  scoreHeaderCell: { flex: 1, fontSize: 10, fontWeight: '600', color: Colors.textSecondary, textAlign: 'center' },
+  scoreRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: '#F8FAFC' },
+  scoreCell: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  studentName: { fontSize: 12, fontWeight: '500', color: Colors.textPrimary },
+  scoreInput: { flex: 1, height: 32, borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 6, textAlign: 'center', fontSize: 12, marginHorizontal: 2, backgroundColor: '#FAFAFA', color: Colors.textPrimary },
+  totalText: { fontSize: 13, fontWeight: '700', color: Colors.textPrimary },
+  gradeChip: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  gradeChipText: { fontSize: 11, fontWeight: '700' },
+  saveBtn: { width: 28, height: 28, borderRadius: 6, backgroundColor: Colors.accent, justifyContent: 'center', alignItems: 'center', marginLeft: 2 },
 });
 
 export default ResultsScreen;

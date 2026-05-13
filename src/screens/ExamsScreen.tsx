@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Modal, Alert, RefreshControl, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { useAPI } from '../services/hooks';
 import { getExams, createExam, deleteExam } from '../services/api';
 import { Exam } from '../types';
+import AppHeader from '../components/AppHeader';
 
 const ExamsScreen = () => {
   const [showModal, setShowModal] = useState(false);
@@ -35,12 +35,12 @@ const ExamsScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
+      <AppHeader onRefresh={refresh} />
       <ScrollView refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} />} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <View>
             <Text style={styles.title}>Exams</Text>
-            <Text style={styles.subtitle}>Manage exam periods</Text>
           </View>
           <TouchableOpacity style={styles.addBtn} onPress={() => setShowModal(true)}>
             <MaterialCommunityIcons name="plus" size={18} color={Colors.white} />
@@ -110,7 +110,7 @@ const ExamsScreen = () => {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 };
 

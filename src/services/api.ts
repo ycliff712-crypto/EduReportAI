@@ -95,12 +95,15 @@ export async function deleteExam(id: string) {
 }
 
 // Results
-export async function getResults(exam_id = '') {
-  const params = exam_id ? `?exam_id=${exam_id}` : '';
-  return request<Result[]>(`/api/results${params}`);
+export async function getResults(exam_id = '', student_id = '') {
+  const params = new URLSearchParams();
+  if (exam_id) params.set('exam_id', exam_id);
+  if (student_id) params.set('student_id', student_id);
+  const qs = params.toString();
+  return request<Result[]>(`/api/results${qs ? '?' + qs : ''}`);
 }
 
-export async function createResult(data: { student_id: string; exam_id: string; subject_id: string; score: number; total_marks: number }) {
+export async function createResult(data: { student_id: string; exam_id: string; subject_id: string; class_test: number; assignment: number; mid_term: number; exam_score: number; score?: number; total_marks?: number }) {
   return request<Result>('/api/results', { method: 'POST', body: JSON.stringify(data) });
 }
 
@@ -117,8 +120,8 @@ export async function getReports() {
   return request<AIReport[]>('/api/reports');
 }
 
-export async function generateReport(exam_id: string) {
-  return request<AIReport>('/api/reports', { method: 'POST', body: JSON.stringify({ exam_id }) });
+export async function generateReport(exam_id: string, student_id?: string) {
+  return request<AIReport>('/api/reports', { method: 'POST', body: JSON.stringify({ exam_id, student_id }) });
 }
 
 export async function deleteReport(id: string) {

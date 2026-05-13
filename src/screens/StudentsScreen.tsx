@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Modal, Alert, RefreshControl, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography } from '../theme';
 import { useAPI } from '../services/hooks';
 import { getStudents, createStudent, deleteStudent } from '../services/api';
 import { Student } from '../types';
+import AppHeader from '../components/AppHeader';
 
 const StudentsScreen = () => {
   const [search, setSearch] = useState('');
@@ -45,12 +45,12 @@ const StudentsScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
+      <AppHeader onRefresh={refresh} />
       <ScrollView refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} />} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <View>
             <Text style={styles.title}>Students</Text>
-            <Text style={styles.subtitle}>Manage all enrolled students</Text>
           </View>
           <TouchableOpacity style={styles.addBtn} onPress={() => setShowModal(true)}>
             <MaterialCommunityIcons name="plus" size={18} color={Colors.white} />
@@ -186,7 +186,7 @@ const StudentsScreen = () => {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 };
 

@@ -7,4 +7,3 @@ export { default as ResultsScreen } from './ResultsScreen';
 export { default as AIReportsScreen } from './AIReportsScreen';
 export { default as AnalyticsScreen } from './AnalyticsScreen';
 export { default as SettingsScreen } from './SettingsScreen';
-export { default as MoreScreen } from './MoreScreen';

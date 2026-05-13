@@ -103,7 +103,11 @@ class ResultCreate(BaseModel):
     student_id: str
     exam_id: str
     subject_id: str
-    score: float
+    class_test: float = 0
+    assignment: float = 0
+    mid_term: float = 0
+    exam_score: float = 0
+    score: float = 0
     total_marks: int = 100
 
 class ResultBulkEntry(BaseModel):
@@ -119,6 +123,10 @@ class ResultResponse(BaseModel):
     student_name: str
     subject_name: str
     exam_name: str
+    class_test: float
+    assignment: float
+    mid_term: float
+    exam_score: float
     score: float
     total_marks: int
     grade: str
@@ -128,16 +136,25 @@ class ResultResponse(BaseModel):
 # AI Report
 class AIReportGenerate(BaseModel):
     exam_id: str
+    student_id: Optional[str] = None
 
 class AIReportResponse(BaseModel):
     id: str
     exam_id: str
+    student_id: Optional[str] = None
+    student_name: Optional[str] = None
+    student_class: Optional[str] = None
+    student_gender: Optional[str] = None
+    student_average: Optional[float] = None
+    student_passed: Optional[int] = None
+    student_subjects: Optional[int] = None
     title: str
     summary: str
     strengths: list[str]
     weaknesses: list[str]
     predictions: list[str]
     recommendations: list[str]
+    school_remark: str = ""
     generated_at: datetime
 
 

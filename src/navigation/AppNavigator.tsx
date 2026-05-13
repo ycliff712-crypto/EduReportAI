@@ -1,11 +1,10 @@
-import React from 'react';
-import { View, StyleSheet, Platform } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import React, { useState, useCallback, useRef } from 'react';
+import { View, StyleSheet } from 'react-native';
+import { NavigationContainer, NavigationContainerRef } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Colors, Typography, BorderRadius } from '../theme';
 import { useAuth } from '../context/AuthContext';
+import { DrawerProvider } from '../context/DrawerContext';
+import CustomDrawer from '../components/CustomDrawer';
 
 import {
   AuthScreen,
@@ -17,105 +16,90 @@ import {
   AIReportsScreen,
   AnalyticsScreen,
   SettingsScreen,
-  MoreScreen,
 } from '../screens';
 
 const Stack = createStackNavigator();
-const Tab = createBottomTabNavigator();
 
-const MoreStack = () => (
-  <Stack.Navigator screenOptions={{ headerShown: false }}>
-    <Stack.Screen name="MoreHome" component={MoreScreen} />
-    <Stack.Screen name="Subjects" component={SubjectsScreen} />
-    <Stack.Screen name="Results" component={ResultsScreen} />
-    <Stack.Screen name="Analytics" component={AnalyticsScreen} />
-    <Stack.Screen name="Settings" component={SettingsScreen} />
-  </Stack.Navigator>
-);
+const MainApp = () => {
+  const [currentRoute, setCurrentRoute] = useState('Dashboard');
+  const navRef = useRef<NavigationContainerRef<any>>(null);
 
-const MainTabs = () => (
-  <Tab.Navigator
-    screenOptions={({ route }) => ({
-      headerShown: false,
-      tabBarIcon: ({ focused, color, size }) => {
-        let iconName: keyof typeof MaterialCommunityIcons.glyphMap;
-        switch (route.name) {
-          case 'Dashboard':
-            iconName = focused ? 'view-dashboard' : 'view-dashboard-outline';
-            break;
-          case 'Students':
-            iconName = focused ? 'account-group' : 'account-group-outline';
-            break;
-          case 'Exams':
-            iconName = focused ? 'clipboard-text' : 'clipboard-text-outline';
-            break;
-          case 'Reports':
-            iconName = focused ? 'file-chart' : 'file-chart-outline';
-            break;
-          case 'More':
-            iconName = focused ? 'dots-horizontal-circle' : 'dots-horizontal-circle-outline';
-            break;
-          default:
-            iconName = 'circle';
-        }
-        return (
-          <View style={focused ? styles.activeIconContainer : undefined}>
-            <MaterialCommunityIcons name={iconName} size={focused ? 24 : 22} color={color} />
-          </View>
-        );
-      },
-      tabBarActiveTintColor: Colors.accent,
-      tabBarInactiveTintColor: Colors.textTertiary,
-      tabBarLabelStyle: {
-        ...Typography.caption,
-        fontSize: 11,
-        fontWeight: '600',
-        marginTop: -2,
-      },
-      tabBarStyle: {
-        backgroundColor: Colors.white,
-        borderTopWidth: 0,
-        elevation: 20,
-        shadowColor: Colors.shadowDark,
-        shadowOffset: { width: 0, height: -4 },
-        shadowOpacity: 0.1,
-        shadowRadius: 12,
-        height: Platform.OS === 'ios' ? 88 : 64,
-        paddingBottom: Platform.OS === 'ios' ? 28 : 8,
-        paddingTop: 8,
-      },
-    })}
-  >
-    <Tab.Screen name="Dashboard" component={DashboardScreen} />
-    <Tab.Screen name="Students" component={StudentsScreen} />
-    <Tab.Screen name="Exams" component={ExamsScreen} />
-    <Tab.Screen name="Reports" component={AIReportsScreen} />
-    <Tab.Screen name="More" component={MoreStack} />
-  </Tab.Navigator>
-);
+  const handleNavigate = useCallback((route: string) => {
+    if (navRef.current) {
+      navRef.current.navigate(route);
+    }
+  }, []);
+
+  return (
+    <DrawerProvider>
+      <View style={styles.container}>
+        <Stack.Navigator
+          screenOptions={{ headerShown: false, animationEnabled: false }}
+        >
+          <Stack.Screen name="Dashboard" component={DashboardScreen} />
+          <Stack.Screen name="Students" component={StudentsScreen} />
+          <Stack.Screen name="Subjects" component={SubjectsScreen} />
+          <Stack.Screen name="Exams" component={ExamsScreen} />
+          <Stack.Screen name="Results" component={ResultsScreen} />
+          <Stack.Screen name="Reports" component={AIReportsScreen} />
+          <Stack.Screen name="Analytics" component={AnalyticsScreen} />
+          <Stack.Screen name="Settings" component={SettingsScreen} />
+        </Stack.Navigator>
+        <CustomDrawer currentRoute={currentRoute} onNavigate={handleNavigate} />
+      </View>
+    </DrawerProvider>
+  );
+};
 
 const AppNavigator: React.FC = () => {
   const { isAuthenticated } = useAuth();
+  const navRef = useRef<NavigationContainerRef<any>>(null);
+  const [currentRoute, setCurrentRoute] = useState('Dashboard');
+
+  if (!isAuthenticated) {
+    return (
+      <NavigationContainer>
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="Auth" component={AuthScreen} />
+        </Stack.Navigator>
+      </NavigationContainer>
+    );
+  }
+
+  const handleNavigate = (route: string) => {
+    navRef.current?.navigate(route);
+    setCurrentRoute(route);
+  };
 
   return (
-    <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {!isAuthenticated ? (
-          <Stack.Screen name="Auth" component={AuthScreen} />
-        ) : (
-          <Stack.Screen name="Main" component={MainTabs} />
-        )}
-      </Stack.Navigator>
-    </NavigationContainer>
+    <DrawerProvider>
+      <View style={styles.container}>
+        <NavigationContainer ref={navRef} onStateChange={(state) => {
+          if (state) {
+            const route = state.routes[state.index];
+            setCurrentRoute(route.name);
+          }
+        }}>
+          <Stack.Navigator screenOptions={{ headerShown: false, animationEnabled: false }}>
+            <Stack.Screen name="Dashboard" component={DashboardScreen} />
+            <Stack.Screen name="Students" component={StudentsScreen} />
+            <Stack.Screen name="Subjects" component={SubjectsScreen} />
+            <Stack.Screen name="Exams" component={ExamsScreen} />
+            <Stack.Screen name="Results" component={ResultsScreen} />
+            <Stack.Screen name="Reports" component={AIReportsScreen} />
+            <Stack.Screen name="Analytics" component={AnalyticsScreen} />
+            <Stack.Screen name="Settings" component={SettingsScreen} />
+          </Stack.Navigator>
+        </NavigationContainer>
+        <CustomDrawer currentRoute={currentRoute} onNavigate={handleNavigate} />
+      </View>
+    </DrawerProvider>
   );
 };
 
 const styles = StyleSheet.create({
-  activeIconContainer: {
-    backgroundColor: Colors.accent + '12',
-    borderRadius: 12,
-    padding: 4,
-    paddingHorizontal: 12,
+  container: {
+    flex: 1,
   },
 });
 
