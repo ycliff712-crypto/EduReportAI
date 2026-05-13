@@ -6,6 +6,7 @@ import { useAPI } from '../services/hooks';
 import { getExams, getStudents, getSubjects, getResults, createResult, deleteResult } from '../services/api';
 import { Exam, Student, Subject, Result } from '../types';
 import AppHeader from '../components/AppHeader';
+import ExportMenu from '../components/ExportMenu';
 
 const { width } = Dimensions.get('window');
 
@@ -148,7 +149,10 @@ const ResultsScreen = () => {
     <View style={styles.container}>
       <AppHeader />
       <ScrollView showsVerticalScrollIndicator={false}>
-        <Text style={styles.pageTitle}>Results & Grading</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, marginTop: 16 }}>
+          <Text style={styles.pageTitle}>Results & Grading</Text>
+          <ExportMenu resource="results" queryParams={selectedExamId ? { exam_id: selectedExamId } : {}} />
+        </View>
 
         <View style={styles.card}>
           <View style={styles.cardHeader}>
@@ -308,7 +312,7 @@ const ResultsScreen = () => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F1F5F9' },
-  pageTitle: { fontSize: 20, fontWeight: '700', color: Colors.textPrimary, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 },
+  pageTitle: { fontSize: 20, fontWeight: '700', color: Colors.textPrimary },
   card: { backgroundColor: Colors.white, borderRadius: 12, marginHorizontal: 12, marginBottom: 12, padding: 16, elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
   cardHeaderText: { fontSize: 14, fontWeight: '700', color: Colors.textPrimary, marginLeft: 8, flex: 1 },

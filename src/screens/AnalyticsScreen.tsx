@@ -6,6 +6,7 @@ import { useAPI } from '../services/hooks';
 import { getAnalytics, getDashboard } from '../services/api';
 import { AnalyticsData, DashboardData } from '../types';
 import AppHeader from '../components/AppHeader';
+import ExportMenu from '../components/ExportMenu';
 
 const { width } = Dimensions.get('window');
 const BAR_COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4', '#F97316'];
@@ -34,7 +35,10 @@ const AnalyticsScreen = () => {
     <View style={styles.container}>
       <AppHeader onRefresh={refresh} />
       <ScrollView refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} />} showsVerticalScrollIndicator={false}>
-        <Text style={styles.pageTitle}>Analytics</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, marginTop: 16 }}>
+          <Text style={styles.pageTitle}>Analytics</Text>
+          <ExportMenu resource="results" />
+        </View>
 
         <View style={styles.statsRow}>
           <View style={[styles.statCard, { borderTopColor: Colors.accent }]}>
@@ -194,7 +198,7 @@ const cardW = (width - 52) / 4;
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F1F5F9' },
-  pageTitle: { fontSize: 20, fontWeight: '700', color: Colors.textPrimary, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 },
+  pageTitle: { fontSize: 20, fontWeight: '700', color: Colors.textPrimary },
   statsRow: { flexDirection: 'row', paddingHorizontal: 8, marginBottom: 4, justifyContent: 'space-between' },
   statCard: { width: cardW, backgroundColor: Colors.white, borderRadius: 10, padding: 10, alignItems: 'center', borderTopWidth: 3, elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3 },
   statValue: { fontSize: 18, fontWeight: '800', color: Colors.textPrimary, marginTop: 4 },

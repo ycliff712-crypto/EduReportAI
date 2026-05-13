@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import init_db, async_session
 from app.seed import seed_data
-from app.routers import auth_router, students_router, subjects_router, exams_router, results_router, reports_router, analytics_router, settings_router
+from app.routers import auth_router, students_router, subjects_router, exams_router, results_router, reports_router, analytics_router, settings_router, export_router
 
 
 @asynccontextmanager
@@ -37,6 +37,7 @@ app.include_router(results_router.router)
 app.include_router(reports_router.router)
 app.include_router(analytics_router.router)
 app.include_router(settings_router.router)
+app.include_router(export_router.router)
 
 
 @app.get("/")

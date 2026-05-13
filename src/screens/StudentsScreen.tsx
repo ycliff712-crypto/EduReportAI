@@ -6,6 +6,7 @@ import { useAPI } from '../services/hooks';
 import { getStudents, createStudent, deleteStudent } from '../services/api';
 import { Student } from '../types';
 import AppHeader from '../components/AppHeader';
+import ExportMenu from '../components/ExportMenu';
 
 const StudentsScreen = () => {
   const [search, setSearch] = useState('');
@@ -52,10 +53,13 @@ const StudentsScreen = () => {
           <View>
             <Text style={styles.title}>Students</Text>
           </View>
-          <TouchableOpacity style={styles.addBtn} onPress={() => setShowModal(true)}>
-            <MaterialCommunityIcons name="plus" size={18} color={Colors.white} />
-            <Text style={styles.addBtnText}>Enroll Student</Text>
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <ExportMenu resource="students" />
+            <TouchableOpacity style={styles.addBtn} onPress={() => setShowModal(true)}>
+              <MaterialCommunityIcons name="plus" size={18} color={Colors.white} />
+              <Text style={styles.addBtnText}>Enroll Student</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={styles.statsRow}>

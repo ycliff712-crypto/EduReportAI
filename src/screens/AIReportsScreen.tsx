@@ -6,6 +6,7 @@ import { useAPI } from '../services/hooks';
 import { getExams, getStudents, getReports, generateReport, deleteReport } from '../services/api';
 import { Exam, Student, AIReport } from '../types';
 import AppHeader from '../components/AppHeader';
+import ExportMenu from '../components/ExportMenu';
 
 const AIReportsScreen = () => {
   const { data: exams } = useAPI<Exam[]>(() => getExams(), []);
@@ -59,7 +60,10 @@ const AIReportsScreen = () => {
     <View style={styles.container}>
       <AppHeader onRefresh={refresh} />
       <ScrollView refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} />} showsVerticalScrollIndicator={false}>
-        <Text style={styles.pageTitle}>AI Reports</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, marginTop: 16 }}>
+          <Text style={styles.pageTitle}>AI Reports</Text>
+          <ExportMenu resource="reports" />
+        </View>
 
         <View style={styles.card}>
           <View style={styles.cardHeader}>
@@ -236,7 +240,7 @@ const AIReportsScreen = () => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F1F5F9' },
-  pageTitle: { fontSize: 20, fontWeight: '700', color: Colors.textPrimary, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 },
+  pageTitle: { fontSize: 20, fontWeight: '700', color: Colors.textPrimary },
   card: { backgroundColor: Colors.white, borderRadius: 12, marginHorizontal: 12, marginBottom: 12, padding: 16, elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
   cardHeaderText: { fontSize: 15, fontWeight: '700', color: Colors.textPrimary, marginLeft: 8 },
