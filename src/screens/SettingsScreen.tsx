@@ -1,295 +1,260 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Alert, RefreshControl, Linking } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Colors, Typography, Spacing, BorderRadius } from '../theme';
-import { Avatar } from '../components';
+import { Colors } from '../theme';
 import { useAuth } from '../context/AuthContext';
+import { useAPI } from '../services/hooks';
+import { getSettings, updateSchoolName, clearAllResults, deleteAllStudents } from '../services/api';
+import { Settings } from '../types';
+import AppHeader from '../components/AppHeader';
 
-interface SettingsItem {
-  icon: string;
-  label: string;
-  value?: string | boolean;
-  action?: boolean;
-  toggle?: boolean;
-  onToggle?: (value: boolean) => void;
-}
+const APP_VERSION = '1.0.0';
 
-interface SettingsGroup {
-  title: string;
-  items: SettingsItem[];
-}
-
-const SettingsScreen: React.FC = () => {
+const SettingsScreen = () => {
   const { user, signOut } = useAuth();
-  const [notifications, setNotifications] = React.useState(true);
-  const [darkMode, setDarkMode] = React.useState(false);
-  const [biometric, setBiometric] = React.useState(false);
+  const { data: settings, loading, refresh } = useAPI<Settings>(() => getSettings(), []);
+  const [editingSchoolName, setEditingSchoolName] = useState(false);
+  const [schoolNameInput, setSchoolNameInput] = useState('');
 
-  const settingsGroups: SettingsGroup[] = [
-    {
-      title: 'General',
-      items: [
-        { icon: 'school', label: 'School Profile', value: user?.school || 'Smart School', action: true },
-        { icon: 'translate', label: 'Language', value: 'English', action: true },
-        { icon: 'calendar-range', label: 'Academic Year', value: '2024-2025', action: true },
-      ],
-    },
-    {
-      title: 'Preferences',
-      items: [
-        { icon: 'bell-outline', label: 'Push Notifications', toggle: true, value: notifications, onToggle: setNotifications },
-        { icon: 'theme-light-dark', label: 'Dark Mode', toggle: true, value: darkMode, onToggle: setDarkMode },
-        { icon: 'fingerprint', label: 'Biometric Login', toggle: true, value: biometric, onToggle: setBiometric },
-      ],
-    },
-    {
-      title: 'Data & Reports',
-      items: [
-        { icon: 'database-export', label: 'Export Data', action: true },
-        { icon: 'file-download-outline', label: 'Download Reports', action: true },
-        { icon: 'backup-restore', label: 'Backup & Restore', action: true },
-      ],
-    },
-    {
-      title: 'Support',
-      items: [
-        { icon: 'help-circle-outline', label: 'Help Center', action: true },
-        { icon: 'message-text-outline', label: 'Contact Support', action: true },
-        { icon: 'information-outline', label: 'About', value: 'v1.0.0', action: true },
-        { icon: 'shield-check-outline', label: 'Privacy Policy', action: true },
-        { icon: 'file-document-outline', label: 'Terms of Service', action: true },
-      ],
-    },
-  ];
+  const handleSaveSchoolName = async () => {
+    if (!schoolNameInput.trim()) {
+      Alert.alert('Error', 'School name cannot be empty');
+      return;
+    }
+    try {
+      await updateSchoolName(schoolNameInput.trim());
+      setEditingSchoolName(false);
+      refresh();
+      Alert.alert('Success', 'School name updated');
+    } catch (err: any) {
+      Alert.alert('Error', err.message);
+    }
+  };
+
+  const handleClearResults = () => {
+    Alert.alert('Clear All Results & AI Reports', 'This will permanently delete all results and AI reports. This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Clear All', style: 'destructive', onPress: async () => {
+        try {
+          await clearAllResults();
+          refresh();
+          Alert.alert('Done', 'All results and AI reports have been cleared');
+        } catch (err: any) {
+          Alert.alert('Error', err.message);
+        }
+      }},
+    ]);
+  };
+
+  const handleDeleteStudents = () => {
+    Alert.alert('Delete All Students', 'This will permanently delete all students and their associated results. This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete All', style: 'destructive', onPress: async () => {
+        try {
+          await deleteAllStudents();
+          refresh();
+          Alert.alert('Done', 'All students have been deleted');
+        } catch (err: any) {
+          Alert.alert('Error', err.message);
+        }
+      }},
+    ]);
+  };
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Settings</Text>
-      </View>
+      <AppHeader onRefresh={refresh} />
+      <ScrollView refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} />} showsVerticalScrollIndicator={false}>
+        <Text style={styles.pageTitle}>Settings</Text>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        {/* User Profile Card */}
-        <TouchableOpacity style={styles.profileCard} activeOpacity={0.7}>
-          <Avatar name={user?.name || 'Admin'} size={56} color={Colors.primary} />
-          <View style={styles.profileInfo}>
-            <Text style={styles.profileName}>{user?.name || 'Admin User'}</Text>
-            <Text style={styles.profileEmail}>{user?.email || 'admin@school.edu'}</Text>
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Account</Text>
+          <View style={styles.settingsRow}>
+            <View style={[styles.settingsIcon, { backgroundColor: Colors.accent + '15' }]}>
+              <MaterialCommunityIcons name="account" size={20} color={Colors.accent} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.settingsLabel}>{settings?.account_name || user?.name || 'User'}</Text>
+              <Text style={styles.settingsValue}>{settings?.account_email || user?.email || ''}</Text>
+            </View>
             <View style={styles.roleBadge}>
-              <Text style={styles.roleText}>{user?.role || 'Administrator'}</Text>
+              <Text style={styles.roleBadgeText}>{settings?.account_role || user?.role || 'admin'}</Text>
             </View>
           </View>
-          <MaterialCommunityIcons name="chevron-right" size={22} color={Colors.textTertiary} />
-        </TouchableOpacity>
+        </View>
 
-        {/* Settings Groups */}
-        {settingsGroups.map((group, groupIndex) => (
-          <View key={groupIndex}>
-            <Text style={styles.groupTitle}>{group.title}</Text>
-            <View style={styles.groupCard}>
-              {group.items.map((item, itemIndex) => (
-                <TouchableOpacity
-                  key={itemIndex}
-                  style={[
-                    styles.settingItem,
-                    itemIndex < group.items.length - 1 && styles.settingItemBorder,
-                  ]}
-                  activeOpacity={0.7}
-                  disabled={item.toggle}
-                >
-                  <View style={styles.settingLeft}>
-                    <View style={styles.settingIconContainer}>
-                      <MaterialCommunityIcons
-                        name={item.icon as keyof typeof MaterialCommunityIcons.glyphMap}
-                        size={20}
-                        color={Colors.accent}
-                      />
-                    </View>
-                    <Text style={styles.settingLabel}>{item.label}</Text>
-                  </View>
-                  <View style={styles.settingRight}>
-                    {item.toggle ? (
-                      <Switch
-                        value={item.value as boolean}
-                        onValueChange={item.onToggle as (value: boolean) => void}
-                        trackColor={{ false: Colors.border, true: Colors.accent + '50' }}
-                        thumbColor={item.value ? Colors.accent : Colors.textTertiary}
-                      />
-                    ) : (
-                      <>
-                        {item.value && typeof item.value === 'string' && (
-                          <Text style={styles.settingValue}>{item.value}</Text>
-                        )}
-                        {item.action && (
-                          <MaterialCommunityIcons name="chevron-right" size={20} color={Colors.textTertiary} />
-                        )}
-                      </>
-                    )}
-                  </View>
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>School Profile</Text>
+          {editingSchoolName ? (
+            <View>
+              <TextInput
+                style={styles.input}
+                value={schoolNameInput}
+                onChangeText={setSchoolNameInput}
+                placeholder="Enter school name"
+                placeholderTextColor={Colors.textTertiary}
+                autoFocus
+              />
+              <View style={styles.editButtons}>
+                <TouchableOpacity style={styles.cancelBtn} onPress={() => setEditingSchoolName(false)}>
+                  <Text style={styles.cancelBtnText}>Cancel</Text>
                 </TouchableOpacity>
-              ))}
+                <TouchableOpacity style={styles.saveBtn} onPress={handleSaveSchoolName}>
+                  <Text style={styles.saveBtnText}>Save</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : (
+            <TouchableOpacity style={styles.settingsRow} onPress={() => {
+              setSchoolNameInput(settings?.school_name || '');
+              setEditingSchoolName(true);
+            }}>
+              <View style={[styles.settingsIcon, { backgroundColor: Colors.success + '15' }]}>
+                <MaterialCommunityIcons name="school" size={20} color={Colors.success} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.settingsLabel}>School Name</Text>
+                <Text style={styles.settingsValue}>{settings?.school_name || 'Not set'}</Text>
+              </View>
+              <TouchableOpacity style={styles.setNameBtn} onPress={() => {
+                setSchoolNameInput(settings?.school_name || '');
+                setEditingSchoolName(true);
+              }}>
+                <Text style={styles.setNameBtnText}>Set Name</Text>
+              </TouchableOpacity>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Data Overview</Text>
+          <View style={styles.dataGrid}>
+            {[
+              { label: 'Students', value: settings?.data_overview.students || 0, icon: 'account-group', color: Colors.accent },
+              { label: 'Classes', value: settings?.data_overview.classes || 0, icon: 'google-classroom', color: Colors.success },
+              { label: 'Subjects', value: settings?.data_overview.subjects || 0, icon: 'book', color: '#8B5CF6' },
+              { label: 'Exams', value: settings?.data_overview.exams || 0, icon: 'clipboard-text', color: Colors.warning },
+              { label: 'Results', value: settings?.data_overview.results || 0, icon: 'file-document', color: '#EC4899' },
+              { label: 'AI Reports', value: settings?.data_overview.ai_reports || 0, icon: 'creation', color: '#06B6D4' },
+            ].map(d => (
+              <View key={d.label} style={styles.dataItem}>
+                <View style={[styles.dataIcon, { backgroundColor: d.color + '15' }]}>
+                  <MaterialCommunityIcons name={d.icon as any} size={20} color={d.color} />
+                </View>
+                <Text style={styles.dataValue}>{d.value}</Text>
+                <Text style={styles.dataLabel}>{d.label}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>About</Text>
+          <View style={styles.aboutRow}>
+            <View style={[styles.settingsIcon, { backgroundColor: '#8B5CF615' }]}>
+              <MaterialCommunityIcons name="information" size={20} color="#8B5CF6" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.settingsLabel}>App Version</Text>
+              <Text style={styles.settingsValue}>{APP_VERSION}</Text>
             </View>
           </View>
-        ))}
+          <View style={styles.aboutRow}>
+            <View style={[styles.settingsIcon, { backgroundColor: Colors.accent + '15' }]}>
+              <MaterialCommunityIcons name="code-tags" size={20} color={Colors.accent} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.settingsLabel}>Developed by</Text>
+              <Text style={styles.settingsValue}>Spycotech</Text>
+            </View>
+          </View>
+          <View style={styles.aboutRow}>
+            <View style={[styles.settingsIcon, { backgroundColor: Colors.success + '15' }]}>
+              <MaterialCommunityIcons name="account-star" size={20} color={Colors.success} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.settingsLabel}>Developer</Text>
+              <Text style={styles.settingsValue}>Benjamin Larweh</Text>
+            </View>
+          </View>
+          <View style={styles.aboutDivider} />
+          <Text style={styles.aboutDescription}>
+            EduReport AI is an intelligent school management and reporting system that leverages AI to provide comprehensive student performance analysis, automated report generation, and actionable insights for educators.
+          </Text>
+        </View>
 
-        {/* Sign Out Button */}
-        <TouchableOpacity style={styles.signOutButton} onPress={signOut} activeOpacity={0.7}>
+        <View style={styles.section}>
+          <View style={styles.dangerHeader}>
+            <MaterialCommunityIcons name="alert-circle" size={20} color={Colors.danger} />
+            <Text style={[styles.sectionTitle, { color: Colors.danger, marginLeft: 8, marginBottom: 0 }]}>Danger Zone</Text>
+          </View>
+          <TouchableOpacity style={styles.dangerBtn} onPress={handleClearResults}>
+            <MaterialCommunityIcons name="delete-sweep" size={20} color={Colors.danger} />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={styles.dangerBtnTitle}>Clear All Results & AI Reports</Text>
+              <Text style={styles.dangerBtnSub}>Permanently delete all recorded results and generated reports</Text>
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.dangerBtn} onPress={handleDeleteStudents}>
+            <MaterialCommunityIcons name="account-remove" size={20} color={Colors.danger} />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={styles.dangerBtnTitle}>Delete All Students</Text>
+              <Text style={styles.dangerBtnSub}>Permanently delete all enrolled students and their data</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+
+        <TouchableOpacity style={styles.logoutBtn} onPress={signOut}>
           <MaterialCommunityIcons name="logout" size={20} color={Colors.danger} />
-          <Text style={styles.signOutText}>Sign Out</Text>
+          <Text style={styles.logoutBtnText}>Sign Out</Text>
         </TouchableOpacity>
 
-        <Text style={styles.versionText}>EduReport AI v1.0.0</Text>
-        <Text style={styles.copyrightText}>Built with Hercules</Text>
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>EduReport AI v{APP_VERSION}</Text>
+          <Text style={styles.footerText}>Developed by Spycotech - Benjamin Larweh</Text>
+        </View>
 
-        <View style={{ height: Spacing.xxl }} />
+        <View style={{ height: 30 }} />
       </ScrollView>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  header: {
-    paddingHorizontal: Spacing.base,
-    paddingTop: 56,
-    paddingBottom: Spacing.base,
-    backgroundColor: Colors.white,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderLight,
-  },
-  title: {
-    ...Typography.h2,
-    color: Colors.textPrimary,
-  },
-  scrollContent: {
-    paddingTop: Spacing.base,
-  },
-  profileCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.white,
-    marginHorizontal: Spacing.base,
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.base,
-    shadowColor: Colors.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 1,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  profileInfo: {
-    flex: 1,
-    marginLeft: Spacing.md,
-  },
-  profileName: {
-    ...Typography.subtitle,
-    color: Colors.textPrimary,
-    fontWeight: '600',
-  },
-  profileEmail: {
-    ...Typography.caption,
-    color: Colors.textTertiary,
-    marginTop: 2,
-  },
-  roleBadge: {
-    backgroundColor: Colors.accent + '15',
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 2,
-    borderRadius: BorderRadius.sm,
-    marginTop: 4,
-    alignSelf: 'flex-start',
-  },
-  roleText: {
-    ...Typography.caption,
-    color: Colors.accent,
-    fontWeight: '600',
-    fontSize: 10,
-  },
-  groupTitle: {
-    ...Typography.overline,
-    color: Colors.textTertiary,
-    paddingHorizontal: Spacing.base,
-    marginTop: Spacing.lg,
-    marginBottom: Spacing.sm,
-  },
-  groupCard: {
-    backgroundColor: Colors.white,
-    marginHorizontal: Spacing.base,
-    borderRadius: BorderRadius.lg,
-    shadowColor: Colors.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 1,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  settingItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.base,
-  },
-  settingItemBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderLight,
-  },
-  settingLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  settingIconContainer: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: Colors.accent + '10',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: Spacing.md,
-  },
-  settingLabel: {
-    ...Typography.body,
-    color: Colors.textPrimary,
-  },
-  settingRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  settingValue: {
-    ...Typography.bodySmall,
-    color: Colors.textTertiary,
-    marginRight: Spacing.xs,
-  },
-  signOutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.dangerLight,
-    marginHorizontal: Spacing.base,
-    marginTop: Spacing.xl,
-    paddingVertical: Spacing.md,
-    borderRadius: BorderRadius.md,
-  },
-  signOutText: {
-    ...Typography.button,
-    color: Colors.danger,
-    marginLeft: Spacing.sm,
-  },
-  versionText: {
-    ...Typography.caption,
-    color: Colors.textTertiary,
-    textAlign: 'center',
-    marginTop: Spacing.lg,
-  },
-  copyrightText: {
-    ...Typography.caption,
-    color: Colors.textTertiary,
-    textAlign: 'center',
-    marginTop: Spacing.xs,
-  },
+  container: { flex: 1, backgroundColor: '#F1F5F9' },
+  pageTitle: { fontSize: 20, fontWeight: '700', color: Colors.textPrimary, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 },
+  section: { backgroundColor: Colors.white, borderRadius: 12, marginHorizontal: 12, marginBottom: 12, padding: 16, elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3 },
+  sectionTitle: { fontSize: 15, fontWeight: '700', color: Colors.textPrimary, marginBottom: 12 },
+  settingsRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
+  settingsIcon: { width: 40, height: 40, borderRadius: 10, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
+  settingsLabel: { fontSize: 14, fontWeight: '600', color: Colors.textPrimary },
+  settingsValue: { fontSize: 12, color: Colors.textSecondary, marginTop: 1 },
+  roleBadge: { backgroundColor: Colors.accent + '15', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6 },
+  roleBadgeText: { fontSize: 11, color: Colors.accent, fontWeight: '600', textTransform: 'capitalize' },
+  setNameBtn: { backgroundColor: Colors.accent, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
+  setNameBtnText: { fontSize: 12, color: Colors.white, fontWeight: '600' },
+  input: { backgroundColor: '#F8FAFC', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: Colors.textPrimary, borderWidth: 1, borderColor: '#E2E8F0' },
+  editButtons: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 10 },
+  cancelBtn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: '#E2E8F0' },
+  cancelBtnText: { fontSize: 13, color: Colors.textSecondary, fontWeight: '500' },
+  saveBtn: { backgroundColor: Colors.accent, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 },
+  saveBtnText: { fontSize: 13, color: Colors.white, fontWeight: '600' },
+  dataGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  dataItem: { width: '33%', alignItems: 'center', marginBottom: 16 },
+  dataIcon: { width: 40, height: 40, borderRadius: 10, justifyContent: 'center', alignItems: 'center', marginBottom: 6 },
+  dataValue: { fontSize: 20, fontWeight: '800', color: Colors.textPrimary },
+  dataLabel: { fontSize: 11, color: Colors.textSecondary },
+  aboutRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
+  aboutDivider: { height: 1, backgroundColor: '#E2E8F0', marginVertical: 12 },
+  aboutDescription: { fontSize: 13, color: Colors.textSecondary, lineHeight: 19 },
+  dangerHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
+  dangerBtn: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#FEE2E2' },
+  dangerBtnTitle: { fontSize: 14, fontWeight: '600', color: Colors.danger },
+  dangerBtnSub: { fontSize: 11, color: Colors.textTertiary, marginTop: 2 },
+  logoutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.white, borderRadius: 12, marginHorizontal: 12, marginBottom: 12, paddingVertical: 14, borderWidth: 1, borderColor: '#FEE2E2' },
+  logoutBtnText: { fontSize: 14, fontWeight: '600', color: Colors.danger, marginLeft: 8 },
+  footer: { alignItems: 'center', paddingVertical: 16 },
+  footerText: { fontSize: 11, color: Colors.textTertiary, lineHeight: 18 },
 });
 
 export default SettingsScreen;

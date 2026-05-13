@@ -1,93 +1,110 @@
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+  school_name: string;
+}
+
 export interface Student {
   id: string;
   name: string;
-  grade: string;
-  section: string;
-  rollNumber: string;
-  avatar?: string;
+  student_id: string;
+  class_name: string;
+  gender: string;
+  guardian_name: string;
   email?: string;
   phone?: string;
-  parentName?: string;
-  attendance: number;
-  averageScore: number;
-  status: 'active' | 'inactive';
+  status: string;
 }
 
 export interface Subject {
   id: string;
   name: string;
   code: string;
-  teacher: string;
-  grade: string;
-  studentsCount: number;
-  icon: string;
-  color: string;
+  subject_type: string;
 }
 
 export interface Exam {
   id: string;
   name: string;
-  subject: string;
-  date: string;
-  duration: string;
-  totalMarks: number;
-  grade: string;
-  status: 'upcoming' | 'ongoing' | 'completed';
-  studentsCount: number;
+  term: string;
+  academic_year: string;
+  class_name: string;
 }
 
 export interface Result {
   id: string;
-  studentName: string;
-  examName: string;
-  subject: string;
+  student_id: string;
+  exam_id: string;
+  subject_id: string;
+  student_name: string;
+  subject_name: string;
+  exam_name: string;
+  class_test: number;
+  assignment: number;
+  mid_term: number;
+  exam_score: number;
   score: number;
-  totalMarks: number;
+  total_marks: number;
   grade: string;
   percentage: number;
-  rank?: number;
-  date: string;
 }
 
 export interface AIReport {
   id: string;
+  exam_id: string;
+  student_id?: string;
+  student_name?: string;
+  student_class?: string;
+  student_gender?: string;
+  student_average?: number;
+  student_passed?: number;
+  student_subjects?: number;
   title: string;
-  type: 'student' | 'class' | 'subject' | 'overall';
-  generatedAt: string;
-  status: 'ready' | 'generating' | 'failed';
   summary: string;
-  insights: string[];
+  strengths: string[];
+  weaknesses: string[];
+  predictions: string[];
+  recommendations: string[];
+  school_remark: string;
+  generated_at: string;
+}
+
+export interface DashboardData {
+  total_students: number;
+  male_count: number;
+  female_count: number;
+  total_classes: number;
+  average_score: number;
+  pass_rate: number;
+  total_results: number;
+  students_by_class: { class_name: string; count: number }[];
+  recent_exams: { id: string; name: string; class_name: string; academic_year: string }[];
 }
 
 export interface AnalyticsData {
-  label: string;
-  value: number;
-  color: string;
+  subject_performance: { subject: string; average: number; count: number }[];
+  class_performance: { class_name: string; average: number; count: number }[];
+  grade_frequency: Record<string, number>;
+  top_performers: { name: string; average: number; class_name: string; subjects_count?: number }[];
+  at_risk_students: { name: string; average: number; class_name: string }[];
+  subject_rankings: { subject: string; average: number; count: number; rank: number; performance: string }[];
 }
 
-export interface DashboardStats {
-  totalStudents: number;
-  totalSubjects: number;
-  totalExams: number;
-  averageScore: number;
-  attendanceRate: number;
-  passRate: number;
+export interface DataOverview {
+  students: number;
+  classes: number;
+  subjects: number;
+  exams: number;
+  results: number;
+  ai_reports: number;
 }
 
-export type RootStackParamList = {
-  Auth: undefined;
-  Main: undefined;
-  StudentDetail: { student: Student };
-  SubjectDetail: { subject: Subject };
-  ExamDetail: { exam: Exam };
-  ResultDetail: { result: Result };
-  ReportDetail: { report: AIReport };
-};
-
-export type MainTabParamList = {
-  Dashboard: undefined;
-  Students: undefined;
-  Exams: undefined;
-  Reports: undefined;
-  More: undefined;
-};
+export interface Settings {
+  account_email: string;
+  account_name: string;
+  account_role: string;
+  school_name: string;
+  data_overview: DataOverview;
+}
